@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc — Modern Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0f0f10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    overflow: hidden;
+  }
+
+  /* Ambient glow background */
+  body::before {
+    content: '';
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .calculator {
+    background: linear-gradient(145deg, #1a1a1e, #16161a);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 28px;
+    padding: 1.5rem;
+    width: 360px;
+    box-shadow:
+      0 40px 80px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Display */
+  .display {
+    background: linear-gradient(135deg, #111114, #0d0d10);
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem 1rem;
+    margin-bottom: 1.2rem;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    border: 1px solid rgba(255,255,255,0.05);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .display::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(99,102,241,0.4), transparent);
+  }
+
+  .expression {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.3);
+    min-height: 1.2rem;
+    margin-bottom: 0.4rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .result {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.6rem;
+    font-weight: 300;
+    color: #f0f0f5;
+    line-height: 1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: font-size 0.15s ease;
+  }
+
+  .result.small { font-size: 1.8rem; }
+  .result.xsmall { font-size: 1.3rem; }
+
+  .keyboard-hint {
+    font-size: 0.62rem;
+    color: rgba(255,255,255,0.15);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 0.6rem;
+    align-self: flex-start;
+  }
+
+  /* Button grid */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.6rem;
+  }
+
+  button {
+    border: none;
+    border-radius: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 400;
+    height: 70px;
+    cursor: pointer;
+    transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    letter-spacing: -0.01em;
+  }
+
+  button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.12s;
+    border-radius: inherit;
+  }
+
+  button:active::after { background: rgba(255,255,255,0.06); }
+  button:active { transform: scale(0.95); }
+
+  /* Number buttons */
+  .btn-num {
+    background: linear-gradient(145deg, #242429, #1e1e23);
+    color: #e8e8f0;
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  .btn-num:hover { background: linear-gradient(145deg, #2c2c32, #26262c); color: #fff; }
+
+  /* Operator buttons */
+  .btn-op {
+    background: linear-gradient(145deg, #2a2a3a, #242432);
+    color: #8b8ff0;
+    border: 1px solid rgba(99,102,241,0.2);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(99,102,241,0.1);
+  }
+
+  .btn-op:hover { background: linear-gradient(145deg, #3232a0, #2a2a88); color: #c0c4ff; border-color: rgba(99,102,241,0.4); }
+
+  /* Utility buttons (AC, %, +/-) */
+  .btn-util {
+    background: linear-gradient(145deg, #2e2e2e, #262626);
+    color: rgba(255,255,255,0.6);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .btn-util:hover { color: rgba(255,255,255,0.9); }
+
+  /* Equals button */
+  .btn-eq {
+    background: linear-gradient(145deg, #5b5ef0, #4548d4);
+    color: #fff;
+    border: 1px solid rgba(120,120,255,0.3);
+    box-shadow: 0 8px 24px rgba(80,80,220,0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+    font-size: 1.3rem;
+  }
+
+  .btn-eq:hover { background: linear-gradient(145deg, #6a6dff, #5558e8); box-shadow: 0 12px 32px rgba(80,80,220,0.5); }
+
+  /* Wide zero */
+  .btn-zero {
+    grid-column: span 2;
+    border-radius: 14px;
+    text-align: left;
+    padding-left: 1.5rem;
+  }
+
+  /* Error state */
+  .result.error { color: #ff6b6b; font-size: 1.4rem; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+    <div class="keyboard-hint">keyboard supported</div>
+  </div>
+  <div class="buttons">
+    <button class="btn-util" data-action="clear">AC</button>
+    <button class="btn-util" data-action="sign">+/−</button>
+    <button class="btn-util" data-action="percent">%</button>
+    <button class="btn-op" data-action="operator" data-value="÷">÷</button>
+
+    <button class="btn-num" data-action="num" data-value="7">7</button>
+    <button class="btn-num" data-action="num" data-value="8">8</button>
+    <button class="btn-num" data-action="num" data-value="9">9</button>
+    <button class="btn-op" data-action="operator" data-value="×">×</button>
+
+    <button class="btn-num" data-action="num" data-value="4">4</button>
+    <button class="btn-num" data-action="num" data-value="5">5</button>
+    <button class="btn-num" data-action="num" data-value="6">6</button>
+    <button class="btn-op" data-action="operator" data-value="−">−</button>
+
+    <button class="btn-num" data-action="num" data-value="1">1</button>
+    <button class="btn-num" data-action="num" data-value="2">2</button>
+    <button class="btn-num" data-action="num" data-value="3">3</button>
+    <button class="btn-op" data-action="operator" data-value="+">+</button>
+
+    <button class="btn-num btn-zero" data-action="num" data-value="0">0</button>
+    <button class="btn-num" data-action="decimal">.</button>
+    <button class="btn-eq" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+let state = {
+  current: '0',
+  previous: null,
+  operator: null,
+  waitingForOperand: false,
+  expression: ''
+};
+
+const resultEl = document.getElementById('result');
+const expressionEl = document.getElementById('expression');
+
+function updateDisplay() {
+  resultEl.textContent = state.current;
+  expressionEl.textContent = state.expression;
+  resultEl.classList.remove('small', 'xsmall', 'error');
+  if (state.current.length > 10) resultEl.classList.add('small');
+  if (state.current.length > 14) resultEl.classList.add('xsmall');
+}
+
+function flash() {
+  resultEl.style.opacity = '0.5';
+  setTimeout(() => resultEl.style.opacity = '1', 100);
+}
+
+function inputNum(val) {
+  if (state.waitingForOperand) {
+    state.current = val;
+    state.waitingForOperand = false;
+  } else {
+    state.current = state.current === '0' ? val : state.current + val;
+  }
+  if (state.current.length > 20) state.current = state.current.slice(0, 20);
+  updateDisplay();
+}
+
+function inputDecimal() {
+  if (state.waitingForOperand) { state.current = '0.'; state.waitingForOperand = false; return; }
+  if (!state.current.includes('.')) state.current += '.';
+  updateDisplay();
+}
+
+function setOperator(op) {
+  const curr = parseFloat(state.current);
+  if (state.operator && !state.waitingForOperand) {
+    const result = calculate(state.previous, curr, state.operator);
+    state.current = formatResult(result);
+    state.previous = result;
+  } else {
+    state.previous = curr;
+  }
+  state.operator = op;
+  state.waitingForOperand = true;
+  state.expression = `${formatResult(state.previous)} ${op}`;
+  updateDisplay();
+}
+
+function calculate(a, b, op) {
+  switch(op) {
+    case '+': return a + b;
+    case '−': return a - b;
+    case '×': return a * b;
+    case '÷': return b !== 0 ? a / b : 'Error';
+  }
+}
+
+function formatResult(val) {
+  if (val === 'Error') return 'Error';
+  const str = parseFloat(val.toFixed(10)).toString();
+  return str;
+}
+
+function equals() {
+  if (!state.operator || state.waitingForOperand) return;
+  const curr = parseFloat(state.current);
+  const result = calculate(state.previous, curr, state.operator);
+  state.expression = `${formatResult(state.previous)} ${state.operator} ${state.current} =`;
+  if (result === 'Error') {
+    state.current = 'Error';
+    resultEl.classList.add('error');
+  } else {
+    state.current = formatResult(result);
+  }
+  state.previous = null;
+  state.operator = null;
+  state.waitingForOperand = true;
+  flash();
+  updateDisplay();
+}
+
+function clear() {
+  state = { current: '0', previous: null, operator: null, waitingForOperand: false, expression: '' };
+  updateDisplay();
+}
+
+function sign() {
+  state.current = (parseFloat(state.current) * -1).toString();
+  updateDisplay();
+}
+
+function percent() {
+  state.current = (parseFloat(state.current) / 100).toString();
+  updateDisplay();
+}
+
+// Button clicks
+document.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
+    const value = btn.dataset.value;
+    if (action === 'num') inputNum(value);
+    else if (action === 'decimal') inputDecimal();
+    else if (action === 'operator') setOperator(value);
+    else if (action === 'equals') equals();
+    else if (action === 'clear') clear();
+    else if (action === 'sign') sign();
+    else if (action === 'percent') percent();
+  });
+});
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+  else if (e.key === '.') inputDecimal();
+  else if (e.key === '+') setOperator('+');
+  else if (e.key === '-') setOperator('−');
+  else if (e.key === '*') setOperator('×');
+  else if (e.key === '/') { e.preventDefault(); setOperator('÷'); }
+  else if (e.key === 'Enter' || e.key === '=') equals();
+  else if (e.key === 'Escape' || e.key === 'Delete') clear();
+  else if (e.key === 'Backspace') {
+    if (state.current.length > 1) state.current = state.current.slice(0, -1);
+    else state.current = '0';
+    updateDisplay();
+  }
+  else if (e.key === '%') percent();
+});
+</script>
+</body>
+</html>
