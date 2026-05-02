@@ -18,7 +18,7 @@
     overflow: hidden;
   }
 
-  /* Ambient glow background */
+  
   body::before {
     content: '';
     position: fixed;
@@ -44,7 +44,6 @@
     z-index: 1;
   }
 
-  /* Display */
   .display {
     background: linear-gradient(135deg, #111114, #0d0d10);
     border-radius: 16px;
@@ -108,7 +107,7 @@
     align-self: flex-start;
   }
 
-  /* Button grid */
+  
   .buttons {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -151,7 +150,7 @@
 
   .btn-num:hover { background: linear-gradient(145deg, #2c2c32, #26262c); color: #fff; }
 
-  /* Operator buttons */
+ 
   .btn-op {
     background: linear-gradient(145deg, #2a2a3a, #242432);
     color: #8b8ff0;
@@ -161,7 +160,6 @@
 
   .btn-op:hover { background: linear-gradient(145deg, #3232a0, #2a2a88); color: #c0c4ff; border-color: rgba(99,102,241,0.4); }
 
-  /* Utility buttons (AC, %, +/-) */
   .btn-util {
     background: linear-gradient(145deg, #2e2e2e, #262626);
     color: rgba(255,255,255,0.6);
@@ -171,7 +169,6 @@
 
   .btn-util:hover { color: rgba(255,255,255,0.9); }
 
-  /* Equals button */
   .btn-eq {
     background: linear-gradient(145deg, #5b5ef0, #4548d4);
     color: #fff;
@@ -190,7 +187,6 @@
     padding-left: 1.5rem;
   }
 
-  /* Error state */
   .result.error { color: #ff6b6b; font-size: 1.4rem; }
 </style>
 </head>
@@ -349,7 +345,6 @@ document.querySelectorAll('button').forEach(btn => {
   });
 });
 
-// Keyboard support
 document.addEventListener('keydown', e => {
   if (e.key >= '0' && e.key <= '9') inputNum(e.key);
   else if (e.key === '.') inputDecimal();
